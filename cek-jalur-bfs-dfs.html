@@ -176,7 +176,7 @@ function chart(){
   const ser=[["tb","var(--a)"],["td","var(--b)"]],ys=[];
   rows.forEach(r=>ser.forEach(s=>{if(r[s[0]]!=null)ys.push(T(r[s[0]]))}));
   if(!ys.length){$("#ch").textContent="Belum ada data.";return}
-  const xs=rows.map(r=>T(r.n));
+  const xv=(r,i)=>log?T(r.n):i,xs=rows.map(xv);
   let x0=Math.min(...xs),x1=Math.max(...xs),y0=log?Math.floor(Math.min(...ys)):0,y1=log?Math.ceil(Math.max(...ys)):Math.max(...ys)*1.1;
   if(x0===x1)x1=x0+1;if(y1<=y0)y1=y0+1;
   const X=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b);
@@ -185,11 +185,14 @@ function chart(){
     const v=y0+(y1-y0)*i/4,y=Y(v),lab=log?(10**v).toPrecision(2):v.toFixed(3);
     s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${m.l-6}" y="${y+4}" text-anchor="end">${lab}</text>`;
   }
-  const step=Math.ceil(rows.length/8);
-  rows.forEach((r,i)=>{if(i%step===0||i===rows.length-1)s+=`<text x="${X(T(r.n))}" y="${H-m.b+16}" text-anchor="middle">${r.n}</text>`});
-  s+=`<text x="${(W+m.l)/2}" y="${H-4}" text-anchor="middle">Ukuran input (n)</text><text transform="translate(12 ${H/2}) rotate(-90)" text-anchor="middle">Waktu (ms)</text>`;
+  const gap=40,lab=[];let lastX=-1e9;
+  rows.forEach((r,i)=>{const x=X(xv(r,i));if(x-lastX>=gap){lab.push([x,r.n]);lastX=x}});
+  const lr=rows[rows.length-1],lx=X(xv(lr,rows.length-1));
+  if(lab[lab.length-1][1]!==lr.n){while(lab.length&&lx-lab[lab.length-1][0]<gap)lab.pop();lab.push([lx,lr.n])}
+  lab.forEach(([x,n])=>s+=`<text x="${x}" y="${H-m.b+16}" text-anchor="middle">${n}</text>`);
+  s+=`<text x="${(W+m.l)/2}" y="${H-4}" text-anchor="middle">Ukuran input (n)${log?"":" - jarak antar ukuran sama"}</text><text transform="translate(12 ${H/2}) rotate(-90)" text-anchor="middle">Waktu (ms)</text>`;
   ser.forEach(([k,c])=>{
-    const pts=rows.filter(r=>r[k]!=null).map(r=>[X(T(r.n)),Y(T(r[k]))]);
+    const pts=rows.map((r,i)=>r[k]!=null?[X(xv(r,i)),Y(T(r[k]))]:null).filter(Boolean);
     if(pts.length>1)s+=`<polyline fill="none" stroke="${c}" stroke-width="2" points="${pts.map(p=>p.join(",")).join(" ")}"/>`;
     pts.forEach(p=>s+=`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${c}"/>`);
   });
