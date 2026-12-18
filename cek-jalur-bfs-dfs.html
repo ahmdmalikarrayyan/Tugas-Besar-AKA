@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Cek Jalur Jaringan Jalan: BFS Iteratif vs DFS Rekursif</title>
+<meta name="claude:search" content="Aplikasi untuk membandingkan running time algoritma BFS (iteratif) dan DFS (rekursif) dalam memeriksa apakah dua titik terhubung pada graf jaringan jalan. Pengguna memilih algoritma, ukuran input, dan skenario, lalu melihat tabel dan grafik waktu eksekusi. Mirip alat benchmark algoritma graf.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fff;--fg:#1b1f24;--mut:#5c6670;--card:#f3f5f8;--line:#d3d9e0;--a:#1f6feb;--b:#d9531e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181d;--fg:#e8ecf0;--mut:#9aa6b2;--card:#1d232a;--line:#323b45;--a:#5aa2ff;--b:#ff8a5c}}
+:root[data-theme="dark"]{--bg:#14181d;--fg:#e8ecf0;--mut:#9aa6b2;--card:#1d232a;--line:#323b45;--a:#5aa2ff;--b:#ff8a5c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.35rem;margin:0 0 4px}h2{font-size:1.05rem;margin:24px 0 8px}
+p.sub{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+label{display:block;font-weight:600;margin-bottom:4px}
+.opt{font-weight:400;display:flex;gap:6px;align-items:center;margin:2px 0}
+input[type=text],select{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
+button{margin-top:14px;padding:9px 18px;border:0;border-radius:8px;background:var(--a);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+.hint{color:var(--mut);font-size:.85rem;margin-top:4px}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:.85rem;color:var(--mut)}
+.err{color:var(--b);font-weight:600}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--mut);font-size:11px}
+.lg{display:flex;gap:16px;margin-top:6px;font-size:.9rem}
+.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#st{margin-left:12px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>Cek Jalur pada Jaringan Jalan: BFS Iteratif vs DFS Rekursif</h1>
+<p class="sub">Memeriksa apakah dua titik pada graf jaringan jalan terhubung, lalu membandingkan running time kedua algoritma.</p>
+
+<div class="card">
+  <div class="grid">
+    <div>
+      <label>Algoritma</label>
+      <label class="opt"><input type="checkbox" id="cb" checked> Iteratif (BFS dengan antrean)</label>
+      <label class="opt"><input type="checkbox" id="cd" checked> Rekursif (DFS)</label>
+    </div>
+    <div>
+      <label for="sizes">Ukuran input (jumlah simpul)</label>
+      <input type="text" id="sizes" value="10,100,500,1000,2000,5000,10000">
+      <div class="hint">Pisahkan dengan koma. Rentang 2 sampai 200000.</div>
+    </div>
+    <div>
+      <label for="scen">Skenario</label>
+      <select id="scen">
+        <option value="worst">Terburuk (tidak ada jalur, seluruh graf ditelusuri)</option>
+        <option value="avg" selected>Rata-rata (simpul pojok seberang)</option>
+        <option value="best">Terbaik (tujuan bertetangga dengan asal)</option>
+      </select>
+    </div>
+    <div>
+      <label for="file">Data kustom (opsional)</label>
+      <input type="file" id="file" accept=".csv,.txt,.tsv">
+      <div class="hint" id="fh">Daftar sisi "u,v" per baris, misalnya hasil ekstraksi OpenStreetMap. Kosong = graf jalan sintetis berbentuk grid.</div>
+    </div>
+  </div>
+  <label class="opt" style="margin-top:10px"><input type="checkbox" id="lg"> Skala logaritmik pada grafik</label>
+  <button id="go">Jalankan</button><span id="st"></span>
+</div>
+
+<h2>Tabel perbandingan running time</h2>
+<div class="card wrap"><table>
+<thead><tr><th>Input (n)</th><th>Simpul</th><th>Sisi</th><th>Jalur?</th><th>Iteratif (ms)</th><th>Rekursif (ms)</th><th>Rekursif / Iteratif</th></tr></thead>
+<tbody id="tb"><tr><td colspan="7" style="text-align:left;color:var(--mut)">Belum ada hasil. Tekan Jalankan.</td></tr></tbody>
+</table></div>
+
+<h2>Grafik running time</h2>
+<div class="card"><div id="ch" style="color:var(--mut)">Belum ada data.</div>
+<div class="lg"><span><i style="background:var(--a)"></i>Iteratif (BFS)</span><span><i style="background:var(--b)"></i>Rekursif (DFS)</span></div></div>
+
+<h2>Catatan analisis</h2>
+<div class="card">
+<p style="margin:0 0 6px">Kedua algoritma menelusuri setiap simpul dan setiap sisi paling banyak satu kali, sehingga kelas kompleksitas waktunya sama: <b>O(V + E)</b> pada kasus terburuk dan O(1) pada kasus terbaik. Pada graf jalan berbentuk grid, E mendekati 2V, jadi waktu tumbuh linear terhadap n.</p>
+<p style="margin:0">Perbedaannya ada pada konstanta dan memori: BFS memakai antrean di heap, sedangkan DFS rekursif memakai call stack sedalam hingga O(V) sehingga dapat mengalami <span class="err">Stack overflow</span> pada input besar.</p>
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+let custom=null,rows=[];
+
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+function genGrid(n){
+  const k=Math.ceil(Math.sqrt(n)),r=rng(42),adj=Array.from({length:n+1},()=>[]);let e=0;
+  const add=(a,b)=>{adj[a].push(b);adj[b].push(a);e++};
+  for(let i=0;i<n;i++){
+    if(i%k<k-1&&i+1<n&&r()<0.9)add(i,i+1);
+    if(i+k<n&&r()<0.9)add(i,i+k);
+  }
+  if(n>1&&!adj[0].length)add(0,1);
+  return{adj,e};   // simpul indeks n sengaja terisolasi (tujuan tak terjangkau)
+}
+
+function parseEdges(txt){
+  const ids=new Map(),adj=[];let e=0;
+  const id=x=>{if(!ids.has(x)){ids.set(x,adj.length);adj.push([])}return ids.get(x)};
+  txt.split(/\r?\n/).forEach((ln,i)=>{
+    const p=ln.trim().split(/[,\s;]+/);if(p.length<2||!p[0])return;
+    if(i===0&&isNaN(p[0])&&isNaN(p[1]))return;
+    const a=id(p[0]),b=id(p[1]);adj[a].push(b);adj[b].push(a);e++;
+  });
+  adj.push([]);return{adj,e};
+}
+
+function build(size,scen){
+  const g=custom||genGrid(size),n=g.adj.length-1;
+  const t=scen==="worst"?n:scen==="best"?g.adj[0][0]:n-1;
+  return{adj:g.adj,E:g.e,V:n+1,s:0,t:t,n:custom?n:size};
+}
+
+function bfs(adj,s,t){
+  const seen=new Uint8Array(adj.length),q=new Int32Array(adj.length);
+  let h=0,tl=0;q[tl++]=s;seen[s]=1;
+  while(h<tl){
+    const u=q[h++];if(u===t)return true;
+    const a=adj[u];
+    for(let i=0;i<a.length;i++){const v=a[i];if(!seen[v]){seen[v]=1;q[tl++]=v}}
+  }
+  return false;
+}
+
+function dfs(adj,u,t,seen){
+  if(u===t)return true;
+  seen[u]=1;
+  const a=adj[u];
+  for(let i=0;i<a.length;i++){const v=a[i];if(!seen[v]&&dfs(adj,v,t,seen))return true}
+  return false;
+}
+
+function time(fn,reps){const t0=performance.now();for(let i=0;i<reps;i++)fn();return(performance.now()-t0)/reps}
+const ms=v=>v==null?"—":v<0.01?v.toFixed(5):v.toFixed(3);
+
+async function run(){
+  const useB=$("#cb").checked,useD=$("#cd").checked;
+  if(!useB&&!useD){$("#st").textContent="Pilih minimal satu algoritma.";return}
+  let sizes=custom?[0]:[...new Set($("#sizes").value.split(/[,\s]+/).map(Number).filter(x=>x>=2&&x<=200000))].sort((a,b)=>a-b);
+  if(!sizes.length){$("#st").textContent="Ukuran input tidak valid.";return}
+  $("#go").disabled=true;rows=[];
+  for(const sz of sizes){
+    $("#st").textContent="Mengukur n = "+(sz||"data kustom")+" ...";
+    await new Promise(r=>setTimeout(r,20));
+    const g=build(sz,$("#scen").value),reps=Math.max(5,Math.min(2000,Math.ceil(2e5/g.V)));
+    const row={n:g.n,V:g.V,E:g.E,res:null,tb:null,td:null,so:false};
+    if(useB){row.res=bfs(g.adj,g.s,g.t);row.tb=time(()=>bfs(g.adj,g.s,g.t),reps)}
+    if(useD){
+      try{
+        const r=dfs(g.adj,g.s,g.t,new Uint8Array(g.V));if(row.res===null)row.res=r;
+        row.td=time(()=>dfs(g.adj,g.s,g.t,new Uint8Array(g.V)),reps);
+      }catch(e){row.so=true}
+    }
+    rows.push(row);table();chart();
+  }
+  $("#st").textContent="Selesai.";$("#go").disabled=false;
+}
+
+function table(){
+  $("#tb").innerHTML=rows.map(r=>`<tr><td>${r.n}</td><td>${r.V}</td><td>${r.E}</td><td>${r.res?"Ada":"Tidak ada"}</td><td>${ms(r.tb)}</td><td>${r.so?'<span class="err">Stack overflow</span>':ms(r.td)}</td><td>${r.tb&&r.td?(r.td/r.tb).toFixed(2)+"×":"—"}</td></tr>`).join("");
+}
+
+function chart(){
+  const log=$("#lg").checked,W=640,H=320,m={l:60,r:16,t:16,b:38};
+  const T=v=>log?Math.log10(Math.max(v,1e-5)):v;
+  const ser=[["tb","var(--a)"],["td","var(--b)"]],ys=[];
+  rows.forEach(r=>ser.forEach(s=>{if(r[s[0]]!=null)ys.push(T(r[s[0]]))}));
+  if(!ys.length){$("#ch").textContent="Belum ada data.";return}
+  const xs=rows.map(r=>T(r.n));
+  let x0=Math.min(...xs),x1=Math.max(...xs),y0=log?Math.floor(Math.min(...ys)):0,y1=log?Math.ceil(Math.max(...ys)):Math.max(...ys)*1.1;
+  if(x0===x1)x1=x0+1;if(y1<=y0)y1=y0+1;
+  const X=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik running time iteratif dan rekursif terhadap ukuran input">`;
+  for(let i=0;i<=4;i++){
+    const v=y0+(y1-y0)*i/4,y=Y(v),lab=log?(10**v).toPrecision(2):v.toFixed(3);
+    s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${m.l-6}" y="${y+4}" text-anchor="end">${lab}</text>`;
+  }
+  const step=Math.ceil(rows.length/8);
+  rows.forEach((r,i)=>{if(i%step===0||i===rows.length-1)s+=`<text x="${X(T(r.n))}" y="${H-m.b+16}" text-anchor="middle">${r.n}</text>`});
+  s+=`<text x="${(W+m.l)/2}" y="${H-4}" text-anchor="middle">Ukuran input (n)</text><text transform="translate(12 ${H/2}) rotate(-90)" text-anchor="middle">Waktu (ms)</text>`;
+  ser.forEach(([k,c])=>{
+    const pts=rows.filter(r=>r[k]!=null).map(r=>[X(T(r.n)),Y(T(r[k]))]);
+    if(pts.length>1)s+=`<polyline fill="none" stroke="${c}" stroke-width="2" points="${pts.map(p=>p.join(",")).join(" ")}"/>`;
+    pts.forEach(p=>s+=`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${c}"/>`);
+  });
+  $("#ch").innerHTML=s+"</svg>";
+}
+
+$("#go").onclick=run;
+$("#lg").onchange=chart;
+$("#file").onchange=e=>{
+  const f=e.target.files[0];
+  if(!f){custom=null;$("#sizes").disabled=false;return}
+  const rd=new FileReader();
+  rd.onload=()=>{custom=parseEdges(rd.result);$("#sizes").disabled=true;
+    $("#fh").textContent="Data kustom dimuat: "+(custom.adj.length-1)+" simpul, "+custom.e+" sisi. Kosongkan file untuk kembali ke graf sintetis."};
+  rd.readAsText(f);
+};
+</script>
+</body>
+</html>
